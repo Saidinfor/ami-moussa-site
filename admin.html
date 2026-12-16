@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>لوحة الإدارة - عمي موسى تسمعك</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+:root{--ink:#14201c;--muted:#5b6b65;--bg:#f4f7f5;--card:#fff;--line:#d3ddd8;--green:#1b6b57;--green-d:#124a3c;--red:#b3372c;--sand:#f1e3c4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;line-height:1.7;font-size:16px}
+header{background:var(--green-d);color:#fff;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+header h1{margin:0;font-size:19px}
+main{max-width:640px;margin:0 auto;padding:16px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+input,select,textarea{width:100%;font:inherit;color:inherit;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:90px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid #7fb9a8;outline-offset:1px}
+.btn{border:0;border-radius:10px;background:var(--green);color:#fff;font:inherit;font-weight:700;padding:11px 16px;cursor:pointer}
+.btn.alt{background:#fff;color:var(--green);border:1.5px solid var(--green);font-weight:600;padding:8px 14px}
+.btn.full{width:100%;margin-top:18px}
+.btn:disabled{opacity:.6}
+.err{color:var(--red);font-weight:600;margin-top:12px}
+.ok{color:var(--green);font-weight:600;margin-top:12px}
+.bar{display:flex;gap:8px;align-items:center}
+.bar select{flex:1}
+.item{display:block;width:100%;text-align:right;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px;cursor:pointer}
+.item .code{font-weight:700;direction:ltr;display:inline-block;color:var(--green-d)}
+.item small{display:block;color:var(--muted)}
+.badge{display:inline-block;background:var(--sand);border-radius:6px;padding:1px 10px;font-weight:700;font-size:14px}
+.badge.new{background:#f6d6a8}
+.badge.done{background:#cfe8dd}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+.row{margin:8px 0}.row b{display:block;color:var(--muted);font-weight:600;font-size:14px}
+.row span{white-space:pre-wrap;word-break:break-word}
+#dmap{height:220px;border-radius:12px;border:1.5px solid var(--line);margin-top:8px}
+#photo{max-width:100%;border-radius:10px;margin-top:8px}
+ol.tl{list-style:none;margin:10px 0 0;padding:0 14px 0 0;border-right:3px solid var(--line)}
+ol.tl li{position:relative;padding:0 14px 12px 0}
+ol.tl li::before{content:"";position:absolute;right:-9px;top:8px;width:13px;height:13px;border-radius:50%;background:var(--green)}
+ol.tl small{display:block;color:var(--muted)}
+a{color:var(--green)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>لوحة الإدارة</h1>
+  <button class="btn alt" id="out" hidden>تسجيل الخروج</button>
+</header>
+<main>
+
+<section id="login">
+  <form id="lf">
+    <label for="em">البريد الإلكتروني</label>
+    <input id="em" type="email" dir="ltr" style="text-align:right" autocomplete="username">
+    <label for="pw">كلمة المرور</label>
+    <input id="pw" type="password" dir="ltr" style="text-align:right" autocomplete="current-password">
+    <div class="err" id="lerr" role="alert" hidden></div>
+    <div class="ok" id="lok" hidden></div>
+    <button class="btn full" id="lgo" type="submit">تسجيل الدخول</button>
+    <button class="btn alt" id="fg" type="button" style="width:100%;margin-top:12px">نسيت كلمة المرور</button>
+  </form>
+</section>
+
+<section id="setpw" hidden>
+  <form id="pf">
+    <p>اختر كلمة مرور جديدة (8 أحرف على الأقل).</p>
+    <label for="np">كلمة المرور الجديدة</label>
+    <input id="np" type="password" dir="ltr" style="text-align:right" autocomplete="new-password">
+    <label for="np2">أعد كتابتها</label>
+    <input id="np2" type="password" dir="ltr" style="text-align:right" autocomplete="new-password">
+    <div class="err" id="perr" role="alert" hidden></div>
+    <button class="btn full" id="pgo" type="submit">حفظ كلمة المرور</button>
+  </form>
+</section>
+
+<section id="list" hidden>
+  <div class="bar">
+    <select id="flt" aria-label="تصفية حسب الحالة"></select>
+    <button class="btn alt" id="rf">تحديث</button>
+  </div>
+  <p id="cnt" style="color:var(--muted);margin:10px 0 0"></p>
+  <div id="items"></div>
+</section>
+
+<section id="detail" hidden>
+  <button class="btn alt" id="back">رجوع إلى القائمة</button>
+  <div class="card">
+    <div><span class="badge" id="dst"></span> <b id="dcode" style="direction:ltr;display:inline-block"></b></div>
+    <div class="row"><b>النوع والحي</b><span id="dcat"></span></div>
+    <div class="row"><b>الوصف</b><span id="ddesc"></span></div>
+    <div class="row"><b>الهاتف</b><span id="dphone"></span></div>
+    <div class="row"><b>تاريخ الإرسال</b><span id="ddate"></span></div>
+    <div id="mapbox" hidden>
+      <div id="dmap"></div>
+      <p style="margin:6px 0 0"><a id="gmap" target="_blank" rel="noopener">فتح الموقع في خرائط Google</a></p>
+    </div>
+    <div id="phbox" hidden><img id="photo" alt="صورة البلاغ"></div>
+  </div>
+  <div class="card">
+    <label for="nst" style="margin-top:0">تغيير الحالة</label>
+    <select id="nst"></select>
+    <label for="nnote">ملاحظة إدارية (لا تظهر للمواطن)</label>
+    <textarea id="nnote" maxlength="2000"></textarea>
+    <div class="err" id="serr" role="alert" hidden></div>
+    <div class="ok" id="sok" hidden>تم الحفظ.</div>
+    <button class="btn full" id="save">حفظ التغييرات</button>
+  </div>
+  <div class="card"><b>سجل الحالات</b><ol class="tl" id="hist"></ol></div>
+</section>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const SB  = 'https://xfemvjcfxcznrosioftu.supabase.co';
+const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhmZW12amNmeGN6bnJvc2lvZnR1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTI5OTIsImV4cCI6MjExMDc2ODk5Mn0.6ybH144tBpOo1UflOx4kt2O2vMs3afudSZSg9D80PIA';
+const STATUSES = ['جديد','قيد المراجعة','يحتاج معلومات','محول للجهة المختصة','قيد المعالجة','تمت المعالجة','غير قابل للمعالجة','مغلق'];
+const $ = id => document.getElementById(id);
+const fmt = d => new Intl.DateTimeFormat('ar-DZ', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(d));
+let S = null;            // session {a: access token, r: refresh token}
+let reports = [], cur = null, dmap = null;
+
+function saveSession() { try { S ? sessionStorage.setItem('amS', JSON.stringify(S)) : sessionStorage.removeItem('amS'); } catch {} }
+function loadSession() { try { S = JSON.parse(sessionStorage.getItem('amS')); } catch { S = null; } }
+
+async function authCall(grant, body) {
+  const r = await fetch(`${SB}/auth/v1/token?grant_type=${grant}`, {
+    method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  if (!r.ok) return null;
+  const j = await r.json();
+  S = { a: j.access_token, r: j.refresh_token }; saveSession();
+  return S;
+}
+
+async function api(path, opt = {}, retry = true) {
+  const r = await fetch(SB + path, {
+    ...opt, headers: { apikey: KEY, Authorization: 'Bearer ' + S.a, 'Content-Type': 'application/json', ...(opt.headers || {}) }
+  });
+  if (r.status === 401 && retry && S && S.r) {
+    if (await authCall('refresh_token', { refresh_token: S.r })) return api(path, opt, false);
+  }
+  if (r.status === 401) { logout(); throw new Error('auth'); }
+  if (!r.ok) throw new Error('http ' + r.status);
+  return r.status === 204 ? null : r.json();
+}
+
+function view(name) {
+  ['login', 'list', 'detail', 'setpw'].forEach(v => $(v).hidden = v !== name);
+  $('out').hidden = name === 'login' || name === 'setpw';
+}
+function logout() { S = null; saveSession(); reports = []; view('login'); }
+$('out').onclick = logout;
+
+// Forgot password: sends a recovery link to the admin's email
+$('fg').onclick = async () => {
+  const le = $('lerr'), lo = $('lok'); le.hidden = true; lo.hidden = true;
+  const em = $('em').value.trim();
+  if (!em) { le.textContent = 'اكتب بريدك الإلكتروني أولاً في الخانة أعلاه.'; le.hidden = false; return; }
+  try {
+    const r = await fetch(`${SB}/auth/v1/recover?redirect_to=${encodeURIComponent(location.origin + location.pathname)}`, {
+      method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: em })
+    });
+    if (!r.ok) throw new Error();
+    lo.textContent = 'إن كان البريد مسجّلاً فقد أُرسل إليه رابط لتعيين كلمة مرور جديدة. افتحه من هاتفك.';
+    lo.hidden = false;
+  } catch { le.textContent = 'تعذّر الإرسال الآن. انتظر قليلاً وأعد المحاولة.'; le.hidden = false; }
+};
+
+// Set a new password after opening the recovery link
+$('pf').onsubmit = async e => {
+  e.preventDefault();
+  const pe = $('perr'); pe.hidden = true;
+  const a = $('np').value, b = $('np2').value;
+  if (a.length < 8) { pe.textContent = 'كلمة المرور قصيرة: 8 أحرف على الأقل.'; pe.hidden = false; return; }
+  if (a !== b) { pe.textContent = 'الكلمتان غير متطابقتين.'; pe.hidden = false; return; }
+  $('pgo').disabled = true;
+  try {
+    const r = await fetch(`${SB}/auth/v1/user`, {
+      method: 'PUT', headers: { apikey: KEY, Authorization: 'Bearer ' + S.a, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: a })
+    });
+    if (!r.ok) throw new Error();
+    saveSession(); $('np').value = ''; $('np2').value = '';
+    openList();
+  } catch { pe.textContent = 'تعذّر حفظ كلمة المرور. اطلب رابط استعادة جديداً وأعد المحاولة.'; pe.hidden = false; }
+  finally { $('pgo').disabled = false; }
+};
+
+// Login
+$('lf').onsubmit = async e => {
+  e.preventDefault();
+  const le = $('lerr'); le.hidden = true; $('lgo').disabled = true;
+  const ok = await authCall('password', { email: $('em').value.trim(), password: $('pw').value }).catch(() => null);
+  $('lgo').disabled = false;
+  if (!ok) { le.textContent = 'البريد أو كلمة المرور غير صحيحة.'; le.hidden = false; return; }
+  $('pw').value = '';
+  openList();
+};
+
+// List
+const badgeClass = s => s === 'جديد' ? 'badge new' : (s === 'تمت المعالجة' || s === 'مغلق') ? 'badge done' : 'badge';
+function fillSelect(sel, withAll) {
+  sel.replaceChildren();
+  if (withAll) { const o = document.createElement('option'); o.value = ''; o.textContent = 'كل الحالات'; sel.appendChild(o); }
+  STATUSES.forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = s; sel.appendChild(o); });
+}
+fillSelect($('flt'), true); fillSelect($('nst'), false);
+
+async function openList() {
+  view('list'); $('cnt').textContent = 'جارٍ التحميل...';
+  try {
+    reports = await api('/rest/v1/reports?select=*&order=created_at.desc&limit=300');
+    renderList();
+  } catch { $('cnt').textContent = 'تعذّر تحميل البلاغات. تحقق من الاتصال ثم اضغط تحديث.'; }
+}
+function renderList() {
+  const f = $('flt').value;
+  const rows = f ? reports.filter(r => r.status === f) : reports;
+  $('cnt').textContent = rows.length ? `عدد البلاغات: ${rows.length}` : 'لا توجد بلاغات.';
+  const box = $('items'); box.replaceChildren();
+  rows.forEach(r => {
+    const b = document.createElement('button'); b.className = 'item'; b.type = 'button';
+    const c = document.createElement('span'); c.className = 'code'; c.textContent = r.reference_code;
+    const s = document.createElement('span'); s.className = badgeClass(r.status); s.textContent = r.status; s.style.marginRight = '8px';
+    const l1 = document.createElement('small'); l1.textContent = `${r.category} - ${r.neighborhood}`;
+    const l2 = document.createElement('small'); l2.textContent = fmt(r.created_at);
+    b.append(c, s, l1, l2); b.onclick = () => openDetail(r); box.appendChild(b);
+  });
+}
+$('flt').onchange = renderList;
+$('rf').onclick = openList;
+
+// Detail
+async function openDetail(r) {
+  cur = r; view('detail'); scrollTo(0, 0);
+  $('dst').textContent = r.status; $('dst').className = badgeClass(r.status);
+  $('dcode').textContent = r.reference_code;
+  $('dcat').textContent = `${r.category} - ${r.neighborhood}`;
+  $('ddesc').textContent = r.description;
+  const ph = $('dphone'); ph.replaceChildren();
+  if (r.phone) { const a = document.createElement('a'); a.href = 'tel:' + r.phone.replace(/[^0-9+]/g, ''); a.textContent = r.phone; a.dir = 'ltr'; ph.appendChild(a); }
+  else ph.textContent = 'لم يُدخل رقماً';
+  $('ddate').textContent = fmt(r.created_at);
+  $('nst').value = r.status; $('nnote').value = r.admin_note || '';
+  $('serr').hidden = true; $('sok').hidden = true;
+
+  // map
+  if (dmap) { dmap.remove(); dmap = null; }
+  const hasLoc = r.latitude != null && r.longitude != null;
+  $('mapbox').hidden = !hasLoc;
+  if (hasLoc) {
+    dmap = L.map('dmap').setView([r.latitude, r.longitude], 17);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(dmap);
+    L.circleMarker([r.latitude, r.longitude], { radius: 10, color: '#124a3c', weight: 3, fillColor: '#e8a33d', fillOpacity: 1 }).addTo(dmap);
+    $('gmap').href = `https://www.google.com/maps?q=${r.latitude},${r.longitude}`;
+  }
+
+  // photo (private bucket: signed link valid 5 minutes)
+  $('phbox').hidden = true;
+  if (r.image_url) {
+    api(`/storage/v1/object/sign/report-images/${encodeURI(r.image_url)}`, { method: 'POST', body: JSON.stringify({ expiresIn: 300 }) })
+      .then(j => { $('photo').src = SB + '/storage/v1' + j.signedURL; $('phbox').hidden = false; }).catch(() => {});
+  }
+
+  // history
+  const h = $('hist'); h.replaceChildren();
+  try {
+    const rows = await api(`/rest/v1/report_status_history?report_id=eq.${r.id}&order=created_at.asc`);
+    rows.forEach(x => {
+      const li = document.createElement('li'); li.textContent = x.new_status;
+      const s = document.createElement('small'); s.textContent = fmt(x.created_at); li.appendChild(s); h.appendChild(li);
+    });
+  } catch {}
+}
+$('back').onclick = () => { if (dmap) { dmap.remove(); dmap = null; } view('list'); renderList(); };
+
+$('save').onclick = async () => {
+  const se = $('serr'), so = $('sok'); se.hidden = true; so.hidden = true;
+  $('save').disabled = true;
+  try {
+    const res = await api(`/rest/v1/reports?id=eq.${cur.id}`, {
+      method: 'PATCH', headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({ status: $('nst').value, admin_note: $('nnote').value.trim() || null })
+    });
+    if (!res || !res.length) throw new Error('none');
+    Object.assign(cur, res[0]);
+    $('dst').textContent = cur.status; $('dst').className = badgeClass(cur.status);
+    so.hidden = false;
+    openDetailHistoryOnly();
+  } catch { se.textContent = 'تعذّر الحفظ. تحقق من الاتصال وأن حسابك مسؤول، ثم أعد المحاولة.'; se.hidden = false; }
+  finally { $('save').disabled = false; }
+};
+async function openDetailHistoryOnly() {
+  const h = $('hist'); h.replaceChildren();
+  try {
+    const rows = await api(`/rest/v1/report_status_history?report_id=eq.${cur.id}&order=created_at.asc`);
+    rows.forEach(x => {
+      const li = document.createElement('li'); li.textContent = x.new_status;
+      const s = document.createElement('small'); s.textContent = fmt(x.created_at); li.appendChild(s); h.appendChild(li);
+    });
+  } catch {}
+}
+
+// Resume session if the tab was kept open
+const hp = new URLSearchParams(location.hash.slice(1));
+if (hp.get('type') === 'recovery' && hp.get('access_token')) {
+  S = { a: hp.get('access_token'), r: hp.get('refresh_token') };
+  history.replaceState(null, '', location.pathname);
+  view('setpw');
+} else {
+  if (hp.get('error')) {
+    history.replaceState(null, '', location.pathname);
+    const le = $('lerr'); le.textContent = 'رابط الاستعادة منتهي أو غير صالح. اطلب رابطاً جديداً.'; le.hidden = false;
+  }
+  loadSession();
+  if (S && S.a) openList();
+}
+</script>
+</body>
+</html>
