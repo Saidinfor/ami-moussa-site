@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>عمي موسى تسمعك</title>
+<meta name="description" content="منصة لسكان بلدية عمي موسى لتقديم الانشغالات والشكاوى والاقتراحات ومتابعة معالجتها.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+:root{--ink:#14201c;--muted:#5b6b65;--bg:#f4f7f5;--card:#fff;--line:#d3ddd8;--green:#1b6b57;--green-d:#124a3c;--red:#b3372c;--sand:#f1e3c4}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;line-height:1.7;font-size:16px}
+header{background:var(--green);color:#fff;padding:28px 18px 22px}
+header h1{margin:0;font-size:30px;font-weight:700;line-height:1.3}
+header p{margin:6px 0 0;opacity:.9;font-size:15px}
+.wrap{max-width:560px;margin:0 auto}
+nav{display:flex;gap:0;max-width:560px;margin:-1px auto 0;background:var(--green-d)}
+nav button{flex:1;border:0;background:none;color:#cfe3dc;font:inherit;font-weight:600;padding:12px 8px;cursor:pointer;border-bottom:3px solid transparent}
+nav button[aria-selected=true]{color:#fff;border-bottom-color:var(--sand)}
+main{max-width:560px;margin:0 auto;padding:18px}
+label{display:block;font-weight:600;margin:16px 0 6px}
+.hint{font-weight:400;color:var(--muted);font-size:14px;margin:4px 0 0}
+input,select,textarea{width:100%;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px}
+textarea{min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid #7fb9a8;outline-offset:1px}
+#map{height:260px;border-radius:12px;border:1.5px solid var(--line);margin-top:6px}
+.btn{display:inline-block;border:0;border-radius:10px;background:var(--green);color:#fff;font:inherit;font-weight:700;padding:13px 18px;cursor:pointer}
+.btn:disabled{opacity:.6}
+.btn.alt{background:#fff;color:var(--green);border:1.5px solid var(--green);font-weight:600;padding:9px 14px;margin-top:8px}
+.btn.full{width:100%;margin-top:22px;font-size:17px}
+.err{color:var(--red);font-weight:600;margin-top:14px}
+.ok-loc{color:var(--green);font-size:14px;margin:6px 0 0}
+.ticket{border:2px dashed var(--green);border-radius:4px;background:#fff;text-align:center;padding:22px 12px;margin:16px 0}
+.code{font-size:32px;font-weight:700;letter-spacing:3px;direction:ltr;color:var(--green-d)}
+.status{display:inline-block;background:var(--sand);border-radius:6px;padding:3px 12px;font-weight:700}
+ol.tl{list-style:none;margin:16px 0 0;padding:0 14px 0 0;border-right:3px solid var(--line)}
+ol.tl li{position:relative;padding:0 14px 16px 0}
+ol.tl li::before{content:"";position:absolute;right:-9px;top:8px;width:13px;height:13px;border-radius:50%;background:var(--green)}
+ol.tl small{display:block;color:var(--muted)}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:16px;margin-top:16px}
+.trap{position:absolute;left:-9999px;height:0;overflow:hidden}
+[hidden]{display:none!important}
+footer{max-width:560px;margin:0 auto;padding:6px 18px 30px;color:var(--muted);font-size:13px}
+</style>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>عمي موسى تسمعك</h1>
+  <p>أرسل انشغالك أو اقتراحك إلى البلدية وتابع معالجته.</p>
+</div></header>
+<nav role="tablist">
+  <button role="tab" id="t-new" aria-selected="true">بلاغ جديد</button>
+  <button role="tab" id="t-track" aria-selected="false">متابعة بلاغ</button>
+</nav>
+
+<main>
+<section id="v-new">
+  <form id="f" novalidate>
+    <label for="cat">نوع البلاغ</label>
+    <select id="cat">
+      <option value="">اختر النوع</option>
+      <option>إنارة</option><option>طرق</option><option>نظافة</option>
+      <option>مياه</option><option>صرف صحي</option><option>أخرى</option>
+    </select>
+
+    <label for="hood">الحي أو المكان</label>
+    <input id="hood" maxlength="150" autocomplete="off" placeholder="مثال: حي النصر، قرب المدرسة">
+
+    <label for="desc">وصف المشكلة</label>
+    <textarea id="desc" maxlength="2000" placeholder="اشرح المشكلة بوضوح: ماذا حدث، ومنذ متى؟"></textarea>
+
+    <label>موقع المشكلة على الخريطة</label>
+    <p class="hint" style="margin-top:0">اضغط على الخريطة لتحديد المكان، أو استعمل موقعك الحالي.</p>
+    <div id="map"></div>
+    <button type="button" class="btn alt" id="loc">استعمال موقعي الحالي</button>
+    <p class="ok-loc" id="locmsg" hidden>تم تحديد الموقع.</p>
+
+    <label for="img">صورة (اختياري)</label>
+    <input id="img" type="file" accept="image/jpeg,image/png,image/webp">
+
+    <label for="phone">رقم الهاتف (اختياري)</label>
+    <input id="phone" type="tel" inputmode="tel" dir="ltr" style="text-align:right" maxlength="20" placeholder="0555 00 00 00">
+    <p class="hint">يراه موظفو البلدية فقط، ولا يظهر لأي مواطن آخر.</p>
+
+    <div class="trap" aria-hidden="true"><input id="site" tabindex="-1" autocomplete="off"></div>
+    <div id="ts" style="margin-top:18px"></div>
+    <div class="err" id="err" role="alert" hidden></div>
+    <button class="btn full" id="send" type="submit">إرسال البلاغ</button>
+  </form>
+
+  <div id="done" hidden>
+    <div class="ticket">
+      <div>تم استلام بلاغك</div>
+      <div class="code" id="newcode"></div>
+      <p class="hint">احتفظ بهذا الرمز، فبه تتابع حالة بلاغك.</p>
+      <p class="err" id="imgnote" hidden>تم تسجيل بلاغك، لكن تعذّر رفع الصورة.</p>
+    </div>
+    <button class="btn" id="copy">نسخ الرمز</button>
+    <button class="btn alt" id="again">بلاغ جديد</button>
+  </div>
+</section>
+
+<section id="v-track" hidden>
+  <label for="tcode">رمز المتابعة</label>
+  <input id="tcode" dir="ltr" style="text-align:right" maxlength="20" autocomplete="off" placeholder="AM-XXXXXXXX">
+  <button class="btn full" id="tgo" type="button">عرض الحالة</button>
+  <div class="err" id="terr" role="alert" hidden></div>
+  <div class="card" id="tres" hidden>
+    <div><span class="status" id="tstatus"></span></div>
+    <p id="tinfo" style="margin:10px 0 0"></p>
+    <ol class="tl" id="tl"></ol>
+  </div>
+</section>
+</main>
+<footer>بياناتك محمية: لا يطلع على تفاصيل بلاغك إلا موظفو البلدية المخولون.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+// ===== Settings =====
+const SB  = 'https://xfemvjcfxcznrosioftu.supabase.co';
+const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhmZW12amNmeGN6bnJvc2lvZnR1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTI5OTIsImV4cCI6MjExMDc2ODk5Mn0.6ybH144tBpOo1UflOx4kt2O2vMs3afudSZSg9D80PIA';
+const CENTER = [35.866, 1.116]; // centre of Ami Moussa
+const TS_KEY = '0x4AAAAAAGyRz-40N82_N34I'; // Cloudflare Turnstile site key (public)
+// ====================
+const $ = id => document.getElementById(id);
+const H = { apikey: KEY, Authorization: 'Bearer ' + KEY };
+const fmt = d => new Intl.DateTimeFormat('ar-DZ', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(d));
+
+async function rpc(name, args) {
+  const r = await fetch(`${SB}/rest/v1/rpc/${name}`, {
+    method: 'POST', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify(args)
+  });
+  if (!r.ok) throw new Error('rpc');
+  return r.json();
+}
+
+// Tabs
+function show(tab) {
+  const isNew = tab === 'new';
+  $('v-new').hidden = !isNew; $('v-track').hidden = isNew;
+  $('t-new').setAttribute('aria-selected', isNew); $('t-track').setAttribute('aria-selected', !isNew);
+  if (isNew) setTimeout(() => map.invalidateSize(), 50);
+}
+$('t-new').onclick = () => show('new');
+$('t-track').onclick = () => show('track');
+
+// Map
+let point = null, marker = null;
+const map = L.map('map').setView(CENTER, 14);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+function setPoint(ll, fly) {
+  point = ll;
+  if (marker) marker.setLatLng(ll);
+  else marker = L.circleMarker(ll, { radius: 10, color: '#124a3c', weight: 3, fillColor: '#e8a33d', fillOpacity: 1 }).addTo(map);
+  $('locmsg').hidden = false;
+  if (fly) map.flyTo(ll, 17);
+}
+map.on('click', e => setPoint(e.latlng));
+$('loc').onclick = () => {
+  if (!navigator.geolocation) return showErr('متصفحك لا يدعم تحديد الموقع. اضغط على الخريطة.');
+  navigator.geolocation.getCurrentPosition(
+    p => setPoint({ lat: p.coords.latitude, lng: p.coords.longitude }, true),
+    () => showErr('تعذّر تحديد موقعك. اسمح للمتصفح بالوصول إلى الموقع أو اضغط على الخريطة.'),
+    { enableHighAccuracy: true, timeout: 12000 }
+  );
+};
+
+function showErr(msg) { const e = $('err'); e.textContent = msg; e.hidden = !msg; }
+
+// Photo: shrink to max 1280px JPEG
+async function shrink(file) {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise(res => c.toBlob(res, 'image/jpeg', 0.8));
+}
+
+// Submit
+$('f').onsubmit = async ev => {
+  ev.preventDefault(); showErr('');
+  const cat = $('cat').value, hood = $('hood').value.trim(), desc = $('desc').value.trim();
+  const phone = $('phone').value.trim();
+  if (!cat) return showErr('اختر نوع البلاغ.');
+  if (hood.length < 2) return showErr('اكتب اسم الحي أو المكان.');
+  if (desc.length < 5) return showErr('اكتب وصفاً للمشكلة (5 أحرف على الأقل).');
+  if (phone && !/^[0-9+ ]{8,20}$/.test(phone)) return showErr('رقم الهاتف غير صحيح. استعمل أرقاماً فقط.');
+  if ($('site').value) { return finish('AM-00000000'); } // anti-spam trap
+
+  const tok = (window.turnstile && tsId !== null) ? turnstile.getResponse(tsId) : '';
+  if (!tok) return showErr('أكمل اختبار التحقق قبل الإرسال.');
+
+  const btn = $('send'); btn.disabled = true; btn.textContent = 'جارٍ الإرسال...';
+  try {
+    const f = $('img').files[0];
+    const blob = f ? await shrink(f) : null;
+    const res = await fetch(`${SB}/functions/v1/submit-report`, {
+      method: 'POST', headers: { ...H, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        token: tok, category: cat, neighborhood: hood, description: desc, phone: phone || null,
+        latitude: point ? point.lat : null, longitude: point ? point.lng : null, has_image: !!blob
+      })
+    });
+    if (!res.ok) {
+      let er = ''; try { er = (await res.json()).error; } catch {}
+      throw new Error(er || 'send');
+    }
+    const j = await res.json();
+    let imgFailed = false;
+    if (blob && j.upload) {
+      try {
+        const fd = new FormData();
+        fd.append('cacheControl', '3600');
+        fd.append('', blob, 'photo.jpg');
+        const up = await fetch(`${SB}/storage/v1/object/upload/sign/report-images/${j.upload.path}?token=${encodeURIComponent(j.upload.token)}`, {
+          method: 'PUT', headers: H, body: fd
+        });
+        imgFailed = !up.ok;
+      } catch { imgFailed = true; }
+    }
+    finish(j.code, imgFailed);
+  } catch (e) {
+    resetTs();
+    showErr(e.message === 'captcha'
+      ? 'تعذّر التحقق. أعد اختبار التحقق ثم أرسل مجدداً.'
+      : 'تعذّر الإرسال. تحقق من الاتصال وأعد المحاولة. إذا استمرت المشكلة فأزل الصورة وحاول مجدداً.');
+  } finally { btn.disabled = false; btn.textContent = 'إرسال البلاغ'; }
+};
+
+function finish(code, imgFailed) {
+  $('f').hidden = true; $('done').hidden = false; $('newcode').textContent = code;
+  $('imgnote').hidden = !imgFailed;
+  resetTs();
+  scrollTo(0, 0);
+}
+
+// Turnstile widget (the token is single-use, so it is reset after every attempt)
+let tsId = null;
+function mountTs() {
+  if (tsId !== null) return;
+  if (window.turnstile) tsId = turnstile.render('#ts', { sitekey: TS_KEY, language: 'ar' });
+  else setTimeout(mountTs, 300);
+}
+function resetTs() { if (window.turnstile && tsId !== null) turnstile.reset(tsId); }
+mountTs();
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('newcode').textContent); $('copy').textContent = 'تم النسخ'; }
+  catch { $('copy').textContent = 'انسخ الرمز يدوياً'; }
+};
+$('again').onclick = () => {
+  $('f').reset(); point = null; if (marker) { marker.remove(); marker = null; }
+  $('locmsg').hidden = true; $('f').hidden = false; $('done').hidden = true; $('copy').textContent = 'نسخ الرمز';
+  $('imgnote').hidden = true; resetTs();
+  map.invalidateSize();
+};
+
+// Track
+$('tgo').onclick = async () => {
+  const code = $('tcode').value.trim().toUpperCase();
+  const te = $('terr'); te.hidden = true; $('tres').hidden = true;
+  if (code.length < 4) { te.textContent = 'أدخل رمز المتابعة كما ظهر لك.'; te.hidden = false; return; }
+  $('tgo').disabled = true;
+  try {
+    const r = await rpc('get_report_tracking', { p_code: code });
+    if (!r) { te.textContent = 'لا يوجد بلاغ بهذا الرمز. تأكد من كتابته كما ظهر لك.'; te.hidden = false; return; }
+    $('tstatus').textContent = r.status;
+    $('tinfo').textContent = `${r.category} - ${r.neighborhood}. آخر تحديث: ${fmt(r.updated_at)}`;
+    const tl = $('tl'); tl.replaceChildren();
+    (r.history || []).forEach(h => {
+      const li = document.createElement('li');
+      li.textContent = h.status;
+      const s = document.createElement('small'); s.textContent = fmt(h.at);
+      li.appendChild(s); tl.appendChild(li);
+    });
+    $('tres').hidden = false;
+  } catch { te.textContent = 'تعذّر جلب الحالة. تحقق من الاتصال وأعد المحاولة.'; te.hidden = false; }
+  finally { $('tgo').disabled = false; }
+};
+if (location.hash === '#track') show('track');
+</script>
+</body>
+</html>
